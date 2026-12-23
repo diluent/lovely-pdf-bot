@@ -1,0 +1,5 @@
+.env
+.git
+lovely-pdf-bot
+Dockerfile
+.dockerignore

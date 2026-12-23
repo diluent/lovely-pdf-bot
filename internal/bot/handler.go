@@ -7,14 +7,14 @@ import (
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 
-	"lovely-pdf-bot/internal/pdf"
+	imgtopdf "lovely-pdf-bot/internal/img-to-pdf"
 )
 
 type session struct {
 	mu     sync.Mutex
 	images [][]byte
 	lang   lang
-	orient pdf.Orientation
+	orient imgtopdf.Orientation
 }
 
 type Handler struct {
@@ -101,7 +101,7 @@ func (h *Handler) handleCommand(cmd, args string, chatID int64, sess *session) {
 
 		h.send(chatID, l.t(msgGenerating, len(imgs)))
 
-		pdfBytes, err := pdf.Generate(imgs, orient)
+		pdfBytes, err := imgtopdf.Generate(imgs, orient)
 		if err != nil {
 			h.send(chatID, l.t(msgGenerateFailed, err))
 			return
@@ -117,9 +117,9 @@ func (h *Handler) handleCommand(cmd, args string, chatID int64, sess *session) {
 
 	case "orientation":
 		sess.mu.Lock()
-		next := pdf.Landscape
-		if sess.orient == pdf.Landscape {
-			next = pdf.Portrait
+		next := imgtopdf.Landscape
+		if sess.orient == imgtopdf.Landscape {
+			next = imgtopdf.Portrait
 		}
 		if args != "" {
 			var ok bool

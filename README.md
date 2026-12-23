@@ -35,6 +35,16 @@ Cross-compile for Linux:
 GOOS=linux GOARCH=amd64 go build -o lovely-pdf-bot .
 ```
 
+## Docker
+
+```bash
+docker build -t lovely-pdf-bot .
+
+docker run -d --name lovely-pdf-bot --restart unless-stopped --env-file .env lovely-pdf-bot
+```
+
+`.env` is not copied into the image — pass the token at runtime via `--env-file` or `-e TELEGRAM_BOT_TOKEN=...`.
+
 ## Stack
 
 - [go-telegram-bot-api](https://github.com/go-telegram-bot-api/telegram-bot-api)

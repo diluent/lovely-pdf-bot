@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"lovely-pdf-bot/internal/pdf"
+	imgtopdf "lovely-pdf-bot/internal/img-to-pdf"
 )
 
 type lang string
@@ -138,18 +138,18 @@ func buttonCommand(text string) string {
 
 // parseOrientation returns the orientation for an /orientation argument,
 // ok=false if unknown.
-func parseOrientation(s string) (pdf.Orientation, bool) {
+func parseOrientation(s string) (imgtopdf.Orientation, bool) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "portrait", "p", "книжная", "книжный":
-		return pdf.Portrait, true
+		return imgtopdf.Portrait, true
 	case "landscape", "album", "l", "альбомная", "альбомный":
-		return pdf.Landscape, true
+		return imgtopdf.Landscape, true
 	}
 	return 0, false
 }
 
-func orientationMsg(o pdf.Orientation) msgKey {
-	if o == pdf.Landscape {
+func orientationMsg(o imgtopdf.Orientation) msgKey {
+	if o == imgtopdf.Landscape {
 		return msgOrientLandscape
 	}
 	return msgOrientPortrait
