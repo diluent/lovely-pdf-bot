@@ -30,11 +30,17 @@ const (
 	msgOrientPortrait
 	msgOrientLandscape
 	msgOrientUsage
+	msgConverting
+	msgConvertFailed
+	msgPDFTooLarge
+	msgPDFNoText
+	msgPDFPassword
+	msgSendFB2Failed
 )
 
 var messages = map[lang]map[msgKey]string{
 	langRU: {
-		msgStart:           "Привет! Отправляй картинки по одной, затем /done — получишь PDF.\n/cancel — сбросить очередь.\n/orientation — книжная/альбомная.\n/lang — switch to English.",
+		msgStart:           "Привет! Отправляй картинки по одной, затем /done — получишь PDF.\nИли пришли PDF с текстом — верну книгу в FB2.\n/cancel — сбросить очередь.\n/orientation — книжная/альбомная.\n/lang — switch to English.",
 		msgDownloadFailed:  "Не удалось скачать файл: %v",
 		msgAccepted:        "Принято (%d шт.). Продолжай или /done.",
 		msgNoImages:        "Нет картинок. Сначала пришли хотя бы одну.",
@@ -47,9 +53,15 @@ var messages = map[lang]map[msgKey]string{
 		msgOrientPortrait:  "Ориентация PDF: книжная.",
 		msgOrientLandscape: "Ориентация PDF: альбомная.",
 		msgOrientUsage:     "Использование: /orientation, /orientation portrait или /orientation landscape.",
+		msgConverting:      "Конвертирую PDF в FB2…",
+		msgConvertFailed:   "Не удалось конвертировать PDF. Возможно, файл повреждён.",
+		msgPDFTooLarge:     "PDF слишком большой: Telegram позволяет ботам скачивать файлы до %d МБ.",
+		msgPDFNoText:       "В этом PDF нет текста — похоже, это скан или картинки. Распознавать текст я не умею.",
+		msgPDFPassword:     "PDF защищён паролем. Сними защиту и пришли ещё раз.",
+		msgSendFB2Failed:   "Не удалось отправить FB2: %v",
 	},
 	langEN: {
-		msgStart:           "Hi! Send images one by one, then /done to get a PDF.\n/cancel — clear the queue.\n/orientation — portrait/landscape.\n/lang — переключить на русский.",
+		msgStart:           "Hi! Send images one by one, then /done to get a PDF.\nOr send a text PDF to get it back as an FB2 e-book.\n/cancel — clear the queue.\n/orientation — portrait/landscape.\n/lang — переключить на русский.",
 		msgDownloadFailed:  "Failed to download file: %v",
 		msgAccepted:        "Got it (%d total). Keep going or /done.",
 		msgNoImages:        "No images yet. Send at least one first.",
@@ -62,6 +74,12 @@ var messages = map[lang]map[msgKey]string{
 		msgOrientPortrait:  "PDF orientation: portrait.",
 		msgOrientLandscape: "PDF orientation: landscape.",
 		msgOrientUsage:     "Usage: /orientation, /orientation portrait or /orientation landscape.",
+		msgConverting:      "Converting PDF to FB2…",
+		msgConvertFailed:   "Couldn't convert this PDF. The file may be damaged.",
+		msgPDFTooLarge:     "This PDF is too large: Telegram lets bots download files up to %d MB.",
+		msgPDFNoText:       "This PDF has no text — it looks like a scan or images. I can't recognise text.",
+		msgPDFPassword:     "This PDF is password-protected. Remove the password and send it again.",
+		msgSendFB2Failed:   "Failed to send FB2: %v",
 	},
 }
 

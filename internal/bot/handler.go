@@ -1,14 +1,24 @@
 package bot
 
 import (
+	"errors"
+	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"net/url"
+	"path/filepath"
+	"strings"
 	"sync"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 
 	imgtopdf "lovely-pdf-bot/internal/img-to-pdf"
+	pdftofb2 "lovely-pdf-bot/internal/pdf-to-fb2"
 )
+
+// maxDownload is the largest file the Telegram Bot API lets bots download.
+const maxDownload = 20 << 20
 
 type session struct {
 	mu     sync.Mutex
@@ -40,6 +50,11 @@ func (h *Handler) Handle(msg *tgbotapi.Message) {
 	}
 	if cmd := buttonCommand(msg.Text); cmd != "" {
 		h.handleCommand(cmd, "", chatID, sess)
+		return
+	}
+
+	if isPDF(msg.Document) {
+		h.convertPDF(msg.Document, chatID, sess.getLang())
 		return
 	}
 
@@ -142,6 +157,44 @@ func (h *Handler) handleCommand(cmd, args string, chatID int64, sess *session) {
 	}
 }
 
+// convertPDF replies to a PDF document with its FB2 version.
+func (h *Handler) convertPDF(doc *tgbotapi.Document, chatID int64, l lang) {
+	if doc.FileSize > maxDownload {
+		h.send(chatID, l.t(msgPDFTooLarge, maxDownload>>20))
+		return
+	}
+	h.send(chatID, l.t(msgConverting))
+
+	data, err := h.downloadFile(doc.FileID)
+	if err != nil {
+		h.send(chatID, l.t(msgDownloadFailed, err))
+		return
+	}
+
+	name := strings.TrimSuffix(doc.FileName, filepath.Ext(doc.FileName))
+	if name == "" {
+		name = "book"
+	}
+	fb2, err := pdftofb2.Convert(data, name)
+	switch {
+	case errors.Is(err, pdftofb2.ErrNoText):
+		h.send(chatID, l.t(msgPDFNoText))
+		return
+	case errors.Is(err, pdftofb2.ErrPassword):
+		h.send(chatID, l.t(msgPDFPassword))
+		return
+	case err != nil:
+		log.Printf("pdf to fb2: %v", err)
+		h.send(chatID, l.t(msgConvertFailed))
+		return
+	}
+
+	out := tgbotapi.NewDocument(chatID, tgbotapi.FileBytes{Name: name + ".fb2", Bytes: fb2})
+	if _, err := h.bot.Send(out); err != nil {
+		h.send(chatID, l.t(msgSendFB2Failed, withoutURL(err)))
+	}
+}
+
 func (h *Handler) getSession(uid int64, langCode string) *session {
 	h.sessionsMu.Lock()
 	defer h.sessionsMu.Unlock()
@@ -162,14 +215,27 @@ func (s *session) getLang() lang {
 func (h *Handler) downloadFile(fileID string) ([]byte, error) {
 	f, err := h.bot.GetFile(tgbotapi.FileConfig{FileID: fileID})
 	if err != nil {
-		return nil, err
+		return nil, withoutURL(err)
 	}
 	resp, err := http.Get(f.Link(h.bot.Token))
 	if err != nil {
-		return nil, err
+		return nil, withoutURL(err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status %s", resp.Status)
+	}
 	return io.ReadAll(resp.Body)
+}
+
+// withoutURL strips the request URL from HTTP errors: Telegram URLs contain the
+// bot token, and these errors are shown to users.
+func withoutURL(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
 }
 
 func (h *Handler) send(chatID int64, text string) {
@@ -181,6 +247,12 @@ func (h *Handler) sendWithMenu(chatID int64, text string, l lang) {
 	m := tgbotapi.NewMessage(chatID, text)
 	m.ReplyMarkup = menuKeyboard(l)
 	_, _ = h.bot.Send(m)
+}
+
+// isPDF also checks the extension, since some clients send a generic MIME type.
+func isPDF(doc *tgbotapi.Document) bool {
+	return doc != nil && (doc.MimeType == "application/pdf" ||
+		strings.EqualFold(filepath.Ext(doc.FileName), ".pdf"))
 }
 
 // extractImageFileID returns the file ID for a photo or image document,
